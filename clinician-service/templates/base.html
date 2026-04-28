@@ -1,0 +1,220 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="healthcare">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Healthcare System - Clinician Portal{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+    <link href="{% static 'css/main.css' %}" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+    <link href="{% static 'css/tailwind.css' %}" rel="stylesheet">
+    <style>
+      body { font-family: 'DM Sans', system-ui, sans-serif; }
+      .display { font-family: 'Sora', system-ui, sans-serif; }
+
+      #app-sidebar { transition: width 220ms cubic-bezier(.4,0,.2,1); will-change: width; }
+      #app-main    { transition: margin-left 220ms cubic-bezier(.4,0,.2,1); }
+      .sidebar-label { transition: opacity 120ms ease; white-space: nowrap; overflow: hidden; }
+
+      @media (max-width: 767px) {
+        #app-sidebar { position: fixed; top: 0; left: 0; height: 100vh; z-index: 50;
+                       transform: translateX(-100%); transition: transform 220ms cubic-bezier(.4,0,.2,1), width 220ms; }
+        #app-sidebar.mobile-open { transform: translateX(0); }
+        #app-main { margin-left: 0 !important; }
+        #sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; display: none; }
+        #sidebar-overlay.open { display: block; }
+      }
+    </style>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 min-h-screen"
+      x-data="{
+        sidebarOpen: localStorage.getItem('sidebarOpen') !== 'false',
+        get sidebarWidth() { return this.sidebarOpen ? '14rem' : '3.5rem'; },
+        navTooltip: { label: '', y: 0 },
+        showNavTooltip(label, el) {
+          if (this.sidebarOpen) return;
+          const r = el.getBoundingClientRect();
+          this.navTooltip = { label, y: r.top + r.height / 2 };
+        },
+        hideNavTooltip() { this.navTooltip.label = ''; }
+      }"
+      x-init="
+        $watch('sidebarOpen', v => {
+          localStorage.setItem('sidebarOpen', v);
+          const sidebar = document.getElementById('app-sidebar');
+          if (window.innerWidth < 768) {
+            sidebar.classList.toggle('mobile-open', v);
+            document.getElementById('sidebar-overlay').classList.toggle('open', v);
+          }
+          if (v) this.navTooltip.label = '';
+        });
+      ">
+
+    <!-- Mobile overlay -->
+    <div id="sidebar-overlay" @click="sidebarOpen = false"></div>
+
+    <!-- ── Sidebar nav tooltip (collapsed mode only) ── -->
+    <div x-show="navTooltip.label && !sidebarOpen" x-cloak
+         :style="'top:' + navTooltip.y + 'px'"
+         class="fixed left-16 z-[999] -translate-y-1/2 pointer-events-none px-2.5 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold shadow-xl whitespace-nowrap"
+         x-transition:enter="transition ease-out duration-100"
+         x-transition:enter-start="opacity-0 translate-x-1"
+         x-transition:enter-end="opacity-100 translate-x-0"
+         x-transition:leave="transition ease-in duration-75"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <span x-text="navTooltip.label"></span>
+        <!-- little left arrow -->
+        <span class="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900"></span>
+    </div>
+
+    <!-- ── Left Sidebar ── -->
+    <aside id="app-sidebar"
+           :style="'width:' + sidebarWidth"
+           class="fixed top-0 left-0 h-screen bg-white border-r border-gray-100 shadow-sm flex flex-col z-40 overflow-hidden">
+
+        <!-- Logo -->
+        <div class="flex items-center gap-2.5 px-3 py-[1.05rem] border-b border-gray-100 min-h-[3.75rem]">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <span class="sidebar-label display text-sm font-bold text-blue-700"
+                  :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">
+                HealthcareAI
+            </span>
+        </div>
+
+        <!-- Nav items -->
+        <nav class="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto overflow-x-hidden">
+            {% block navigation %}
+
+            <a href="/clinician/dashboard/"
+               @mouseenter="showNavTooltip('Dashboard', $el)"
+               @mouseleave="hideNavTooltip()"
+               class="{% block nav_dashboard %}text-gray-500 hover:bg-gray-50 hover:text-gray-800{% endblock %} flex items-center gap-3 px-2 py-2.5 rounded-lg transition-colors text-sm font-medium">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                </svg>
+                <span class="sidebar-label" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">Dashboard</span>
+            </a>
+
+            <a href="{% url 'clinician-staging-template' %}"
+               @mouseenter="showNavTooltip('Staging', $el)"
+               @mouseleave="hideNavTooltip()"
+               class="{% block nav_staging %}text-gray-500 hover:bg-gray-50 hover:text-gray-800{% endblock %} flex items-center gap-3 px-2 py-2.5 rounded-lg transition-colors text-sm font-medium">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+                <span class="sidebar-label" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">Staging</span>
+            </a>
+
+            <a href="#" id="patients-link"
+               @mouseenter="showNavTooltip('Patients', $el)"
+               @mouseleave="hideNavTooltip()"
+               class="{% block nav_patients %}text-gray-500 hover:bg-gray-50 hover:text-gray-800{% endblock %} flex items-center gap-3 px-2 py-2.5 rounded-lg transition-colors text-sm font-medium">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="sidebar-label" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">Patients</span>
+            </a>
+
+            <a href="#" @mouseenter="showNavTooltip('Appointments (Soon)', $el)" @mouseleave="hideNavTooltip()"
+               class="flex items-center gap-3 px-2 py-2.5 rounded-lg text-sm font-medium text-gray-300 cursor-default">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                <span class="sidebar-label flex items-center gap-1.5" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">
+                    Appointments
+                    <span class="text-[9px] bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full font-semibold">Soon</span>
+                </span>
+            </a>
+
+            <a href="#" @mouseenter="showNavTooltip('Medical Records (Soon)', $el)" @mouseleave="hideNavTooltip()"
+               class="flex items-center gap-3 px-2 py-2.5 rounded-lg text-sm font-medium text-gray-300 cursor-default">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <span class="sidebar-label flex items-center gap-1.5" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">
+                    Medical Records
+                    <span class="text-[9px] bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full font-semibold">Soon</span>
+                </span>
+            </a>
+
+            {% endblock %}
+        </nav>
+
+        <!-- Bottom: user info + logout + collapse -->
+        <div class="border-t border-gray-100 px-2 py-2 space-y-0.5">
+            <div class="flex items-center gap-2.5 px-2 py-1.5">
+                <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 text-[11px] font-bold text-blue-600 uppercase">
+                    {{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}
+                </div>
+                <span class="sidebar-label text-xs font-medium text-gray-700 truncate"
+                      :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">
+                    Dr. {{ user.first_name }} {{ user.last_name }}
+                </span>
+            </div>
+            <form action="/logout" method="POST">
+                {% csrf_token %}
+                <button type="submit" title="Logout"
+                        class="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-red-500 hover:bg-red-50 transition-colors text-sm font-medium">
+                    <svg class="w-5 h-5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    <span class="sidebar-label" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">Logout</span>
+                </button>
+            </form>
+            <button type="button" @click="sidebarOpen = !sidebarOpen" title="Toggle sidebar"
+                    class="w-full flex items-center gap-3 px-2 py-2 rounded-lg text-gray-400 hover:bg-gray-50 hover:text-gray-600 transition-colors text-sm">
+                <svg class="w-5 h-5 flex-shrink-0 transition-transform duration-200"
+                     :class="sidebarOpen ? '' : 'rotate-180'"
+                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                </svg>
+                <span class="sidebar-label text-xs" :style="sidebarOpen ? 'opacity:1' : 'opacity:0;width:0;pointer-events:none'">Collapse</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- ── Main content (shifts right) ── -->
+    <div id="app-main"
+         :style="'margin-left:' + sidebarWidth"
+         class="min-h-screen flex flex-col">
+
+        <!-- Mobile topbar -->
+        <div class="md:hidden flex items-center gap-3 px-4 py-3 bg-white border-b border-gray-100 sticky top-0 z-30 shadow-sm">
+            <button type="button" @click="sidebarOpen = !sidebarOpen"
+                    class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <span class="display text-sm font-bold text-blue-700">HealthcareAI</span>
+        </div>
+
+        <main class="flex-grow">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="bg-gray-800 text-white mt-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="text-center text-sm text-gray-300">
+                    &copy; 2025 Healthcare System. All rights reserved.
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Base Scripts -->
+    <script src="{% static 'js/token-refresh.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.3.0/dist/flowbite.min.js"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

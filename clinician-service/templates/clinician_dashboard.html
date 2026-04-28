@@ -1,0 +1,312 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard — Clinical Workspace{% endblock %}
+
+{% block nav_dashboard %}bg-blue-50 text-blue-700 font-semibold{% endblock %}
+
+{% block extra_head %}
+<style>
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(14px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .anim-up  { animation: fadeUp .45s ease both; }
+  .anim-d1  { animation-delay: .07s; }
+  .anim-d2  { animation-delay: .14s; }
+  .anim-d3  { animation-delay: .21s; }
+  .anim-d4  { animation-delay: .28s; }
+
+  .hero-mesh {
+    background:
+      radial-gradient(ellipse 70% 90% at 10% 60%, rgba(13,148,136,.09) 0%, transparent 65%),
+      radial-gradient(ellipse 55% 70% at 90% 15%, rgba(245,158,11,.07) 0%, transparent 60%),
+      linear-gradient(145deg, #F0FDFA 0%, #FAFAFA 55%, #FFFBEB 100%);
+  }
+  .stat-ring { transition: transform .2s, box-shadow .2s; }
+  .stat-ring:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.09); }
+
+  .qa-primary {
+    background: linear-gradient(135deg, #0D9488 0%, #059669 100%);
+    box-shadow: 0 3px 10px rgba(13,148,136,.32);
+    transition: box-shadow .2s, transform .2s;
+  }
+  .qa-primary:hover { box-shadow: 0 5px 16px rgba(13,148,136,.42); transform: translateY(-1px); }
+
+  .qa-ghost {
+    background:#fff; border:1.5px solid #E2E8F0;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .qa-ghost:hover:not(:disabled) { border-color:#99F6E4; background:#F0FDFA; transform:translateY(-1px); }
+  .qa-ghost:disabled { opacity:.5; cursor:not-allowed; }
+
+  .appt-card { transition: border-color .15s, background .15s; }
+  .appt-card:hover { border-color:#99F6E4; background:#F0FDFA; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-5 px-4 sm:px-6 lg:px-8"
+     x-data="{ notifOpen: false, init() { const h=new Date().getHours(); const el=document.getElementById('dash-greeting'); if(el) el.textContent=h<12?'Good morning,':h<17?'Good afternoon,':'Good evening,'; } }">
+
+  {% if error %}
+  <div class="mb-4 flex gap-2 items-start bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm">
+    <svg class="h-4 w-4 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    <span>{{ error }}</span>
+  </div>
+  {% endif %}
+
+  <!-- ═══════════════ HERO ═══════════════ -->
+  <div class="hero-mesh rounded-2xl overflow-hidden mb-5 anim-up">
+    <div class="flex items-center justify-between px-6 py-5 gap-4">
+      <div class="flex-1 min-w-0">
+        <p id="dash-greeting" class="text-xs font-semibold text-teal-600 tracking-widest uppercase mb-1">Good morning,</p>
+        <h1 class="display text-2xl sm:text-[1.75rem] font-bold text-slate-900 leading-tight">Dr. {{ user.first_name }} {{ user.last_name }}</h1>
+        {% if clinician %}
+        <p class="text-sm text-slate-500 mt-0.5 font-medium">
+          {% if clinician.specialization_detail %}{{ clinician.specialization_detail.cancer_type }}{% else %}Healthcare{% endif %} Specialist{% if clinician.license_number %}<span class="text-slate-300 mx-1.5">·</span>Lic.&nbsp;{{ clinician.license_number }}{% endif %}
+        </p>
+        {% else %}
+        <p class="text-sm text-slate-400 mt-0.5">Healthcare Professional</p>
+        {% endif %}
+        <div class="flex flex-wrap items-center gap-2.5 mt-3">
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-400 animate-pulse"></span>{{ stats.today_appointments|default:"0" }} appts today
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+            <svg class="h-3 w-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z" clip-rule="evenodd"/></svg>
+            {{ stats.pending_appointments|default:"0" }} pending
+          </span>
+        </div>
+      </div>
+
+      <!-- Avatar + bell -->
+      <div class="hidden sm:flex items-center gap-4 flex-shrink-0">
+        <div class="relative">
+          <div class="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-100 flex items-center justify-center shadow-sm">
+            <svg viewBox="0 0 56 56" class="w-10 h-10" fill="none">
+              <circle cx="28" cy="17" r="8" fill="#0D9488" opacity=".75"/>
+              <path d="M10 50c0-9.941 8.059-18 18-18s18 8.059 18 18" stroke="#0D9488" stroke-width="3" stroke-linecap="round" opacity=".45"/>
+              <path d="M23 29 Q23 34 28 36 Q33 34 33 29" stroke="#0D9488" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+              <circle cx="28" cy="37" r="2" fill="#0D9488" opacity=".55"/>
+            </svg>
+          </div>
+          <span class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center text-[9px] font-bold text-white">{{ stats.pending_appointments|default:"0" }}</span>
+        </div>
+
+        <div class="relative" @click.away="notifOpen=false">
+          <button @click="notifOpen=!notifOpen" type="button" class="relative p-2.5 rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+            <svg class="h-5 w-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white text-[8px] text-white flex items-center justify-center font-bold leading-none">3</span>
+          </button>
+          <div x-show="notifOpen" x-cloak class="absolute right-0 top-12 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+            <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+              <span class="display text-sm font-semibold text-slate-800">Notifications</span>
+              <span class="text-xs font-semibold text-teal-600 bg-teal-50 px-2 py-0.5 rounded-full">3 new</span>
+            </div>
+            <ul class="divide-y divide-gray-50">
+              <li class="flex gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <div class="w-7 h-7 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <svg class="h-3.5 w-3.5 text-teal-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"/></svg>
+                </div>
+                <div><p class="text-xs font-semibold text-slate-800">New appointment scheduled</p><p class="text-[11px] text-slate-400 mt-0.5">Patient: Sarah M. · in 2 hours</p></div>
+              </li>
+              <li class="flex gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <div class="w-7 h-7 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <svg class="h-3.5 w-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                </div>
+                <div><p class="text-xs font-semibold text-slate-800">Staging report pending review</p><p class="text-[11px] text-slate-400 mt-0.5">Breast cancer · 45 min ago</p></div>
+              </li>
+              <li class="flex gap-3 px-4 py-3 hover:bg-slate-50 transition-colors">
+                <div class="w-7 h-7 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <svg class="h-3.5 w-3.5 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+                </div>
+                <div><p class="text-xs font-semibold text-slate-800">OCR processing complete</p><p class="text-[11px] text-slate-400 mt-0.5">3 pages · 97% confidence · 2h ago</p></div>
+              </li>
+            </ul>
+            <div class="px-4 py-2.5 bg-gray-50 text-center border-t border-gray-100">
+              <a href="#" class="text-xs font-semibold text-teal-600 hover:text-teal-700">View all notifications →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ QUICK ACTIONS ═══════════════ -->
+  <div class="flex flex-wrap gap-2 mb-5 anim-up anim-d1">
+    <button id="patientListBtn" type="button" class="action-btn qa-primary inline-flex items-center gap-2 text-white text-sm font-semibold px-4 py-2.5 rounded-xl">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      View All Patients
+    </button>
+    <a href="{% url 'clinician-staging-template' %}" class="inline-flex items-center gap-2 qa-ghost text-slate-700 text-sm font-semibold px-4 py-2.5 rounded-xl">
+      <svg class="h-4 w-4 text-teal-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      New Staging
+    </a>
+    <button id="scheduleBtn" type="button" disabled class="action-btn qa-ghost inline-flex items-center gap-2 text-slate-400 text-sm font-semibold px-4 py-2.5 rounded-xl">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Schedule Appointment <span class="text-[10px] font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">Soon</span>
+    </button>
+    <button id="recordBtn" type="button" disabled class="action-btn qa-ghost inline-flex items-center gap-2 text-slate-400 text-sm font-semibold px-4 py-2.5 rounded-xl">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+      Upload Document <span class="text-[10px] font-normal text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">Soon</span>
+    </button>
+  </div>
+
+  <!-- ═══════════════ STATS + APPOINTMENTS ═══════════════ -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+
+    <!-- 2×2 ring stats -->
+    <div class="lg:col-span-1 anim-up anim-d2">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 h-full">
+        <p class="display text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4">Overview</p>
+        <div class="grid grid-cols-2 gap-3">
+          <!-- Total Patients -->
+          <div class="stat-ring flex flex-col items-center p-3.5 rounded-xl bg-teal-50/70 border border-teal-100/80">
+            <div class="relative w-14 h-14">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#CCFBF1" stroke-width="5"/>
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#0D9488" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="34.56"/>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="display text-sm font-bold text-teal-700">{{ stats.total_patients }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-teal-600/80 font-semibold mt-1.5 tracking-wide uppercase">Patients</p>
+          </div>
+          <!-- Today -->
+          <div class="stat-ring flex flex-col items-center p-3.5 rounded-xl bg-blue-50/70 border border-blue-100/80">
+            <div class="relative w-14 h-14">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#DBEAFE" stroke-width="5"/>
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#3B82F6" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="55.29"/>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="display text-sm font-bold text-blue-700">{{ stats.today_appointments }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-blue-600/80 font-semibold mt-1.5 tracking-wide uppercase">Today</p>
+          </div>
+          <!-- Pending -->
+          <div class="stat-ring flex flex-col items-center p-3.5 rounded-xl bg-amber-50/70 border border-amber-100/80">
+            <div class="relative w-14 h-14">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#FEF3C7" stroke-width="5"/>
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="82.94"/>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="display text-sm font-bold text-amber-700">{{ stats.pending_appointments }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-amber-600/80 font-semibold mt-1.5 tracking-wide uppercase">Pending</p>
+          </div>
+          <!-- AI Staged -->
+          <div class="stat-ring flex flex-col items-center p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100/80">
+            <div class="relative w-14 h-14">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#E0E7FF" stroke-width="5"/>
+                <circle cx="28" cy="28" r="22" fill="none" stroke="#6366F1" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.23" stroke-dashoffset="20.73"/>
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span class="display text-sm font-bold text-indigo-700">{{ stats.total_staged }}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-indigo-600/80 font-semibold mt-1.5 tracking-wide uppercase">AI&nbsp;Staged</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upcoming Appointments -->
+    <div class="lg:col-span-2 anim-up anim-d2">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 h-full">
+        <div class="flex items-center justify-between mb-4">
+          <p class="display text-[10px] font-semibold text-slate-400 uppercase tracking-widest">Upcoming Appointments</p>
+          <a href="#" class="text-xs font-semibold text-teal-600 hover:text-teal-700">View all →</a>
+        </div>
+        {% if upcoming_appointments %}
+        <ul class="space-y-2.5">
+          {% for appointment in upcoming_appointments %}
+          <li class="appt-card flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-gray-100"></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <ul class="space-y-2.5">
+          <li class="appt-card flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
+            <div class="w-9 h-9 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0 text-sm font-bold text-teal-700 display">SM</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">Sarah Miller</p><p class="text-xs text-slate-400">MRN-00421 · Breast Cancer Follow-up</p></div>
+            <span class="flex-shrink-0 text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full">in 45m</span>
+          </li>
+          <li class="appt-card flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
+            <div class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0 text-sm font-bold text-blue-700 display">RJ</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">Robert Johnson</p><p class="text-xs text-slate-400">MRN-00389 · Staging Review</p></div>
+            <span class="flex-shrink-0 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">Tomorrow 10:00</span>
+          </li>
+          <li class="appt-card flex items-center gap-3 p-3 rounded-xl bg-slate-50/80 border border-gray-100">
+            <div class="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0 text-sm font-bold text-purple-700 display">AL</div>
+            <div class="flex-1 min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">Anna Lee</p><p class="text-xs text-slate-400">MRN-00512 · Initial Consultation</p></div>
+            <span class="flex-shrink-0 text-[11px] font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">Tomorrow 14:30</span>
+          </li>
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PATIENT DIRECTORY ═══════════════ -->
+  <div class="anim-up anim-d3" id="quickActionsContainer" style="display:none">
+    <div id="actionButtons" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    <div id="patientListPanel" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div id="panelHeader" class="flex items-center justify-between px-5 py-4 border-b border-gray-100 cursor-pointer hover:bg-gray-50 transition-colors">
+        <p class="display text-sm font-semibold text-slate-700">Your Patients</p>
+        <svg class="w-4 h-4 text-gray-400 hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </div>
+      <div class="p-4">
+        <div class="relative mb-3">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+          <input type="text" id="patientSearch" class="block w-full pl-9 pr-3 py-2 border border-gray-200 rounded-xl bg-gray-50 text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-400 focus:border-transparent transition" placeholder="Search patients by name…">
+        </div>
+        <div id="patientListContent" style="max-height:50vh;overflow-y:auto;">
+          <p class="text-sm text-gray-400 text-center py-6">Loading patients…</p>
+        </div>
+        <div id="paginationControls" class="mt-3 flex flex-col sm:flex-row items-center justify-between border-t border-gray-100 pt-3 hidden gap-3">
+          <div class="text-xs text-gray-500">Showing <span id="startRecord" class="font-semibold text-slate-700">1</span>–<span id="endRecord" class="font-semibold text-slate-700">10</span> of <span id="totalRecords" class="font-semibold text-slate-700">0</span> patients</div>
+          <div class="flex items-center gap-1.5">
+            <button id="prevPage" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-slate-600">← Prev</button>
+            <span id="pageNumbers" class="flex gap-1"></span>
+            <button id="nextPage" class="px-3 py-1.5 text-xs border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed font-medium text-slate-600">Next →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ RECENT PATIENTS ═══════════════ -->
+  <div class="anim-up anim-d4">
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <p class="display text-[10px] font-semibold text-slate-400 uppercase tracking-widest mb-4">Recent Patients</p>
+      {% if recent_patients %}
+      <ul class="divide-y divide-gray-50">
+        {% for patient in recent_patients %}<li class="py-3"></li>{% endfor %}
+      </ul>
+      {% else %}
+      <div class="flex flex-col items-center justify-center py-10 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-teal-50 flex items-center justify-center mb-3 shadow-sm">
+          <svg class="h-6 w-6 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <p class="text-sm font-semibold text-slate-600">No recent patients yet</p>
+        <p class="text-xs text-slate-400 mt-1">Patients you've seen will appear here</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/clinician-dashboard.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Custom display font utility ── */
+@layer utilities {
+  .display {
+    font-family: "Sora", system-ui, sans-serif;
+  }
+}
